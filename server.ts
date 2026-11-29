@@ -603,6 +603,46 @@ export async function createMritidhristiApp(options: { skipFrontend?: boolean } 
   const app = express();
   app.use(express.json({ limit: '6mb' }));
 
+  // Comprehensive Cross-Origin Resource Sharing (CORS) Middleware
+  // Supports cross-origin calls from Vercel deployments (*.vercel.app), custom domains, and local clinical clients
+  app.use((req, res, next) => {
+    const origin = req.headers.origin;
+    const allowedConfig = process.env.CORS_ORIGIN;
+
+    let isAllowed = false;
+    if (!origin) {
+      isAllowed = true;
+    } else if (allowedConfig === '*' || !IS_PROD) {
+      isAllowed = true;
+    } else if (allowedConfig && allowedConfig.split(',').map((o) => o.trim()).includes(origin)) {
+      isAllowed = true;
+    } else if (
+      origin.endsWith('.vercel.app') ||
+      origin.startsWith('http://localhost:') ||
+      origin.startsWith('http://127.0.0.1:')
+    ) {
+      isAllowed = true;
+    }
+
+    if (isAllowed && origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    } else if (isAllowed && !origin) {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    }
+
+    res.setHeader('Access-Control-Allow-Credentials', 'true');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With, Accept');
+
+    if (req.method === 'OPTIONS') {
+      res.sendStatus(204);
+      return;
+    }
+
+    next();
+  });
+
   // Comprehensive security headers compatible with iframe preview and secure operations
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');

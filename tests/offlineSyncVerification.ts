@@ -266,6 +266,7 @@ async function runOfflineSyncTests() {
   if (failed > 0) {
     process.exit(1);
   }
+  process.exit(0);
 }
 
 runOfflineSyncTests().catch((err) => {

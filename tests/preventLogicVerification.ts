@@ -653,6 +653,7 @@ async function runPreventTests() {
   if (passedCount !== results.length) {
     process.exit(1);
   }
+  process.exit(0);
 }
 
 runPreventTests().catch((e) => {

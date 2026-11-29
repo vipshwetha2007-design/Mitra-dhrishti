@@ -1,0 +1,7 @@
+# MITRA DRISHTI — Deep Learning Backend Dependencies
+# Python 3.10+ compatible runtime requirements for retinal AI daemon
+tensorflow-cpu>=2.17.0,<2.22.0
+keras>=3.0.0,<4.0.0
+numpy>=1.26.0,<3.0.0
+pillow>=10.0.0,<13.0.0
+scipy>=1.11.0,<1.15.0

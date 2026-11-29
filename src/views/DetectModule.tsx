@@ -9,13 +9,14 @@ import {
   FileCheck2,
   Layers,
   RefreshCw,
+  Server,
   ShieldAlert,
   ShieldCheck,
   Split,
   Upload,
 } from 'lucide-react';
 import type { BootstrapPayload, RetinalScreening } from '../types/domain';
-import { apiUrl } from '../services/apiConfig';
+import { apiUrl, getApiBaseUrl, setApiBaseUrl } from '../services/apiConfig';
 import { FundusVisualizer } from '../components/FundusVisualizer';
 import {
   analyzeRetinalCanvasPixels,
@@ -143,6 +144,33 @@ export const DetectModule: React.FC<DetectModuleProps> = ({
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [datasetStats, setDatasetStats] = useState<typeof FALLBACK_DATASET_STATS>(FALLBACK_DATASET_STATS);
   const [loadingStats, setLoadingStats] = useState(false);
+  const [backendUrlInput, setBackendUrlInput] = useState(() => getApiBaseUrl());
+  const [retryCount, setRetryCount] = useState(0);
+  const [testingConnection, setTestingConnection] = useState(false);
+  const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const handleApplyBackendUrl = async () => {
+    const targetUrl = backendUrlInput.trim().replace(/\/+$/, '');
+    setTestingConnection(true);
+    setTestResult(null);
+    try {
+      const probeUrl = targetUrl ? `${targetUrl}/api/health` : '/api/health';
+      const res = await fetch(probeUrl, { method: 'GET' });
+      if (!res.ok) throw new Error(`Server returned HTTP ${res.status}`);
+      const healthData = await res.json();
+      setApiBaseUrl(targetUrl || null);
+      setTestResult({ ok: true, message: `Connected! Service: ${healthData.service || 'MITRA DRISHTI API'}` });
+      setInferenceError(null);
+      setRetryCount((c) => c + 1);
+    } catch (err: any) {
+      setTestResult({
+        ok: false,
+        message: `Connection failed: ${err.message || 'Network error'}. Verify backend server is running and CORS is enabled.`,
+      });
+    } finally {
+      setTestingConnection(false);
+    }
+  };
 
   useEffect(() => {
     if (subTab === 'datasets') {
@@ -200,7 +228,11 @@ export const DetectModule: React.FC<DetectModuleProps> = ({
             .then(async (r) => {
               if (!r.ok) {
                 const err = await r.json().catch(() => ({ error: `Inference failed with HTTP ${r.status}` }));
-                throw new Error(err.error || `Server returned HTTP ${r.status}`);
+                let msg = err.error || `Server returned HTTP ${r.status}`;
+                if (r.status === 404) {
+                  msg = `Inference endpoint returned HTTP 404. On Vercel, static frontend hosting requires a connected backend service (VITE_API_URL or clinic server URL).`;
+                }
+                throw new Error(msg);
               }
               return r.json();
             })
@@ -241,7 +273,7 @@ export const DetectModule: React.FC<DetectModuleProps> = ({
       renderSyntheticFundusToCanvas(canvas, demoKey, { stage: 'raw' });
       setAnalysis(analyzeRetinalCanvasPixels(canvas, demoKey));
     }
-  }, [preset, customDataUrl, authToken, isOnline]);
+  }, [preset, customDataUrl, authToken, isOnline, retryCount]);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFeedback(null);
@@ -823,14 +855,68 @@ export const DetectModule: React.FC<DetectModuleProps> = ({
                               </div>
                             </div>
                           ) : inferenceError ? (
-                            <div className="rounded-xl border border-rose-300 bg-rose-50/90 p-5 space-y-2.5">
+                            <div className="rounded-xl border border-rose-300 bg-rose-50/95 p-5 space-y-3.5">
                               <div className="text-[17px] font-bold text-rose-900 flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-rose-600" />
+                                <AlertTriangle className="h-5 w-5 text-rose-600 shrink-0" />
                                 CNN Retinal Inference Error
                               </div>
-                              <p className="text-[14px] text-rose-800 leading-relaxed font-mono">
+                              <p className="text-[13px] text-rose-800 leading-relaxed font-mono bg-white/70 p-3 rounded-lg border border-rose-200">
                                 {inferenceError}
                               </p>
+                              {(inferenceError.includes('404') ||
+                                inferenceError.includes('failed to fetch') ||
+                                inferenceError.includes('Network') ||
+                                inferenceError.includes('unreachable')) && (
+                                <div className="mt-3 p-4 rounded-xl border border-sky-200 bg-white/95 space-y-3 shadow-xs">
+                                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#0B2540]">
+                                    <Server className="h-4 w-4 text-sky-600 shrink-0" />
+                                    Connect Persistent Backend Inference Service
+                                  </div>
+                                  <p className="text-[12px] text-slate-600 leading-normal">
+                                    Vercel serverless edge routes static frontend assets. The deep-learning models (TensorFlow &amp; Python daemon) run in a dedicated persistent backend container. Enter your backend API URL below:
+                                  </p>
+                                  <div className="flex flex-col sm:flex-row gap-2">
+                                    <input
+                                      type="text"
+                                      value={backendUrlInput}
+                                      onChange={(e) => setBackendUrlInput(e.target.value)}
+                                      placeholder="e.g. https://mitra-drishti-backend.onrender.com or http://localhost:3000"
+                                      className="flex-1 px-3 py-2 text-[13px] border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-sky-500 bg-slate-50"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={handleApplyBackendUrl}
+                                      disabled={testingConnection}
+                                      className="px-4 py-2 bg-[#0B2540] hover:bg-sky-900 text-white text-[13px] font-semibold rounded-lg shrink-0 flex items-center justify-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+                                    >
+                                      {testingConnection ? (
+                                        <>
+                                          <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                                          Testing...
+                                        </>
+                                      ) : (
+                                        'Connect & Retry'
+                                      )}
+                                    </button>
+                                  </div>
+                                  {testResult && (
+                                    <div
+                                      className={`text-[12px] p-2.5 rounded-lg font-medium flex items-center gap-2 ${
+                                        testResult.ok
+                                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                                          : 'bg-rose-50 text-rose-800 border border-rose-200'
+                                      }`}
+                                    >
+                                      {testResult.ok ? (
+                                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                                      ) : (
+                                        <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0" />
+                                      )}
+                                      {testResult.message}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
                               <p className="text-[12px] text-rose-600">
                                 Please ensure the uploaded file is a valid non-mydriatic fundus photograph and that the backend inference service is running.
                               </p>

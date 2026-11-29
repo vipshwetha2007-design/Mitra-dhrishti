@@ -1,0 +1,25 @@
+# MITRA DRISHTI — Local & Production Docker Compose Configuration
+services:
+  mitra-drishti:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mitra-drishti-app
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - CORS_ORIGIN=*
+      - TF_ENABLE_ONEDNN_OPTS=0
+      - TF_CPP_MIN_LOG_LEVEL=3
+    volumes:
+      # Persistent storage for clinical JSON database across container restarts
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s

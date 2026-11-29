@@ -1,0 +1,20 @@
+# MITRA DRISHTI — Render Blueprint Spec
+# Deploy persistent Express + Python Retinal Inference Daemon
+services:
+  - type: web
+    name: mitra-drishti-backend
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 3000
+      - key: CORS_ORIGIN
+        value: "*"
+    disk:
+      name: clinical-data
+      mountPath: /app/data
+      sizeGB: 1
