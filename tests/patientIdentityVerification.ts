@@ -64,7 +64,7 @@ async function runPatientIdentityTests() {
     );
 
     // -------------------------------------------------------------
-    // Test 2: Authenticate as Shwetha via Email / Password Login
+    // Test 2: Authenticate as Shwetha via Email / Password Login (both domain spellings)
     // -------------------------------------------------------------
     const shwethaLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
@@ -72,17 +72,28 @@ async function runPatientIdentityTests() {
       body: JSON.stringify({ email: 'shwetha@mritidhristi.demo', password: 'DemoPassword123!' }),
     });
     const shwethaLoginData = await shwethaLoginRes.json();
+
+    const shwethaAltLoginRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'shwetha@mritidhrishti.demo', password: 'DemoPassword123!' }),
+    });
+    const shwethaAltData = await shwethaAltLoginRes.json();
+
     const t2Passed =
       shwethaLoginRes.status === 200 &&
       shwethaLoginData.user?.name === 'Shwetha V' &&
       shwethaLoginData.user?.patientId === 'pat-1' &&
-      typeof shwethaLoginData.token === 'string';
+      typeof shwethaLoginData.token === 'string' &&
+      shwethaAltLoginRes.status === 200 &&
+      shwethaAltData.user?.name === 'Shwetha V' &&
+      shwethaAltData.user?.patientId === 'pat-1';
     recordTest(
       2,
-      'Direct email/password login for shwetha@mritidhristi.demo resolves Shwetha V profile',
+      'Direct email/password login resolves Shwetha V profile across both spelling variants (mritidhrishti & mritidhristi)',
       'AUTHENTICATION',
       t2Passed,
-      `Status: ${shwethaLoginRes.status}, Error: ${shwethaLoginData.error || 'none'}`
+      `Standard Status: ${shwethaLoginRes.status}, Alt Status: ${shwethaAltLoginRes.status}`
     );
 
     // -------------------------------------------------------------

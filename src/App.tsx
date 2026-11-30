@@ -90,10 +90,25 @@ export default function App() {
     }, 4500);
   }, []);
 
-  // Register PWA Service Worker
+  // Register PWA Service Worker in production; unregister stale dev caches in development
   useEffect(() => {
     try {
-      registerSW({ immediate: true });
+      if (import.meta.env.PROD) {
+        registerSW({ immediate: true });
+      } else if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((registrations) => {
+          for (const registration of registrations) {
+            registration.unregister();
+          }
+        });
+        if ('caches' in window) {
+          caches.keys().then((keys) => {
+            for (const key of keys) {
+              caches.delete(key);
+            }
+          });
+        }
+      }
     } catch {
       // Service worker optional in restricted preview frames
     }
@@ -203,7 +218,22 @@ export default function App() {
             await fetchBootstrap(activeToken);
             return;
           } catch (bootErr) {
-            console.warn('Live bootstrap unavailable, switching to offline workspace:', bootErr);
+            console.warn('Live bootstrap unavailable with stored token, attempting fresh demo session:', bootErr);
+            try {
+              const res = await fetch(apiUrl('/api/auth/demo-session'), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ role: 'patient' }),
+              });
+              if (res.ok) {
+                const auth = (await res.json()) as { token: string };
+                if (active) setToken(auth.token);
+                await fetchBootstrap(auth.token);
+                return;
+              }
+            } catch {
+              // Backend unreachable; proceed to offline fallback
+            }
           }
         }
 
@@ -291,12 +321,34 @@ export default function App() {
       const body = await res.json();
       if (!res.ok) throw new Error(body.error || 'Login failed');
       setToken(body.token);
+      if (body.user.role === 'patient' && body.user.patientId) {
+        setSelectedPatientId(body.user.patientId);
+      }
       await fetchBootstrap(body.token);
       setActiveView('dashboard');
       showToast(`Signed in as ${body.user.name}.`);
     } catch (err: any) {
       throw new Error(err.message || 'Login request failed. Verify backend connectivity.');
     }
+  };
+
+  const handleLogout = async () => {
+    if (token) {
+      try {
+        await fetch(apiUrl('/api/auth/logout'), {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Ignore network errors during signout
+      }
+    }
+    setToken(null);
+    setSelectedPatientId('pat-1');
+    const fallback = createOfflineFallbackBootstrap('patient');
+    setData(fallback);
+    setActiveView('dashboard');
+    showToast('Signed out of current session.');
   };
 
   const handleRegisterAccount = async (payload: {
@@ -969,6 +1021,7 @@ export default function App() {
         onSwitchDemoRole={handleSwitchDemoRole}
         onLogin={handleLogin}
         onRegister={handleRegisterAccount}
+        onLogout={handleLogout}
       />
     </div>
   );

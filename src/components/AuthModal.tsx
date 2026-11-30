@@ -15,6 +15,7 @@ interface AuthModalProps {
     role: UserRole;
     language: LanguageCode;
   }) => Promise<void>;
+  onLogout?: () => Promise<void>;
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({
@@ -24,6 +25,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSwitchDemoRole,
   onLogin,
   onRegister,
+  onLogout,
 }) => {
   const [tab, setTab] = useState<'demo' | 'login' | 'register'>('demo');
   const [loading, setLoading] = useState(false);
@@ -337,6 +339,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </form>
           )}
         </div>
+
+        {onLogout && (
+          <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3">
+            <span className="text-xs text-slate-500 font-medium">Signed in: {currentUser.name}</span>
+            <button
+              type="button"
+              onClick={async () => {
+                await onLogout();
+                onClose();
+              }}
+              className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+            >
+              Sign Out Session
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

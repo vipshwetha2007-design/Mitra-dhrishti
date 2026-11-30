@@ -101,21 +101,32 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
 
   // 1. Patient-specific record retrieval
   const patient = useMemo(() => {
+    // 1. Prioritize authenticated user's linked patientId
     if (data.user.patientId) {
       const match = data.patients.find((p) => p.id === data.user.patientId);
       if (match) return match;
     }
+    // 2. Exact match on authenticated patient name
     if (data.user.role === 'patient' && data.user.name) {
       const match = data.patients.find(
         (p) => p.name.trim().toLowerCase() === data.user.name.trim().toLowerCase()
       );
       if (match) return match;
     }
-    if (data.user.id === 'usr-patient-1' || data.user.name === 'Shwetha V') {
+    // 3. Known demo patient profile for Shwetha
+    if (data.user.id === 'usr-patient-1' || data.user.name === 'Shwetha V' || data.user.email?.toLowerCase().includes('shwetha')) {
       const match = data.patients.find((p) => p.id === 'pat-1');
       if (match) return match;
     }
-    return data.patients[0];
+    // 4. For non-patient roles (e.g. clinical staff inspecting), default to first patient
+    if (data.user.role !== 'patient') {
+      return data.patients[0];
+    }
+    // STRICT RULE: Never substitute an arbitrary patient record for an authenticated patient
+    console.error(
+      `[Data Integrity Error] No patient record found matching authenticated user '${data.user.name}' (patientId: '${data.user.patientId}'). Refusing to substitute arbitrary patient.`
+    );
+    return undefined;
   }, [data.patients, data.user]);
 
   const patientAssessments = useMemo(() => {
@@ -515,6 +526,27 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
     return items;
   }, [latestAssessment, previousAssessment, patientHabits, latestScreening]);
 
+  if (!patient && data.user.role === 'patient') {
+    return (
+      <div className="flex min-h-[400px] items-center justify-center p-6">
+        <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-rose-100 text-rose-700">
+            <AlertCircle className="h-6 w-6" />
+          </div>
+          <h2 className="mt-4 font-display text-lg font-bold text-rose-900">
+            Patient Record Integrity Error
+          </h2>
+          <p className="mt-2 text-sm text-slate-600">
+            No clinical patient profile exists for authenticated user <strong>{data.user.name}</strong> (ID: {data.user.patientId || 'Unlinked'}).
+          </p>
+          <p className="mt-1 text-xs text-slate-500">
+            To prevent cross-patient record contamination, another patient profile will not be substituted. Please contact clinic administration.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   const firstName = (patient?.name || data.user.name || 'Shwetha').split(' ')[0];
 
   return (
@@ -556,6 +588,54 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
           </div>
         </div>
       </section>
+
+      {/* Patient Profile & Demographics Capsule */}
+      {patient && (
+        <section
+          aria-label="Patient Identity & Demographics"
+          className="rounded-2xl border border-blue-100/80 bg-white p-4 sm:p-5 shadow-2xs"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3.5 min-w-0">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0B2540] text-white font-display text-[17px] font-bold shadow-2xs">
+                {firstName.slice(0, 2).toUpperCase()}
+              </div>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="font-display text-[18px] font-bold text-[#0B2540]">
+                    {patient.name}
+                  </h2>
+                  <span className="rounded-full bg-teal-50 border border-teal-200/80 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#0D9488]">
+                    {patient.id}
+                  </span>
+                  <span className="rounded-full bg-slate-100 border border-slate-200 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-700">
+                    MRN: {patient.mrn}
+                  </span>
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-slate-600">
+                  <span>{patient.age}y {patient.sex}</span>
+                  <span>•</span>
+                  <span>{patient.villageOrWard}, {patient.district}</span>
+                  <span>•</span>
+                  <span className="capitalize">{patient.diabetesStatus.replace(/_/g, ' ')}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 text-[13px] text-slate-600 border-t sm:border-t-0 pt-3 sm:pt-0 w-full sm:w-auto">
+              <div>
+                <span className="text-slate-400 text-xs block">Assigned VHN Coach</span>
+                <span className="font-semibold text-slate-800">{patient.assignedHealthWorker || 'Anitha K (VHN)'}</span>
+              </div>
+              <div className="hidden sm:block h-8 w-px bg-slate-200" />
+              <div>
+                <span className="text-slate-400 text-xs block">Primary PHC</span>
+                <span className="font-semibold text-slate-800">{patient.villageOrWard}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 2. Three Main Pillar Cards matching reference */}
       <section className="grid grid-cols-1 md:grid-cols-3 gap-3.5 lg:gap-4.5" aria-label="Three Healthcare Pillars">
