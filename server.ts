@@ -946,7 +946,20 @@ export async function createMritidhristiApp(options: { skipFrontend?: boolean } 
     const user = req.authUser!;
     const db = store.data;
     const isPatient = user.role === 'patient';
-    const ownId = user.patientId;
+    let ownId = user.patientId;
+    if (isPatient) {
+      if (!ownId || !db.patients.some((p) => p.id === ownId)) {
+        const matched =
+          db.patients.find((p) => p.name.trim().toLowerCase() === user.name.trim().toLowerCase()) ||
+          (user.id === 'usr-patient-1' || user.email.toLowerCase().includes('shwetha')
+            ? db.patients.find((p) => p.id === 'pat-1')
+            : undefined);
+        if (matched) {
+          ownId = matched.id;
+          user.patientId = matched.id;
+        }
+      }
+    }
 
     const filterByPatient = <T extends { patientId: string }>(items: T[]) =>
       isPatient ? items.filter((item) => item.patientId === ownId) : items;

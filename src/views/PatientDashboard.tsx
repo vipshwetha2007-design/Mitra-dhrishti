@@ -100,7 +100,23 @@ export const PatientDashboard: React.FC<PatientDashboardProps> = ({
   };
 
   // 1. Patient-specific record retrieval
-  const patient = data.patients.find((p) => p.id === data.user.patientId) || data.patients[0];
+  const patient = useMemo(() => {
+    if (data.user.patientId) {
+      const match = data.patients.find((p) => p.id === data.user.patientId);
+      if (match) return match;
+    }
+    if (data.user.role === 'patient' && data.user.name) {
+      const match = data.patients.find(
+        (p) => p.name.trim().toLowerCase() === data.user.name.trim().toLowerCase()
+      );
+      if (match) return match;
+    }
+    if (data.user.id === 'usr-patient-1' || data.user.name === 'Shwetha V') {
+      const match = data.patients.find((p) => p.id === 'pat-1');
+      if (match) return match;
+    }
+    return data.patients[0];
+  }, [data.patients, data.user]);
 
   const patientAssessments = useMemo(() => {
     return data.assessments

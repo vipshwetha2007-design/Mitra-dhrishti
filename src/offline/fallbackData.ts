@@ -17,6 +17,32 @@ export function createOfflineFallbackBootstrap(role: UserRole = 'patient'): Boot
     },
     patients: [
   {
+    "id": "pat-1",
+    "mrn": "MRD-TN-01042",
+    "name": "Shwetha V",
+    "age": 34,
+    "sex": "Female",
+    "phone": "+91 98400 00101",
+    "district": "Chennai South",
+    "villageOrWard": "Adyar Urban PHC Ward 173",
+    "language": "en",
+    "diabetesStatus": "diagnosed_t2d",
+    "assignedHealthWorker": "Anitha K (VHN)",
+    "assignedDoctorId": "usr-doctor-1",
+    "registeredAt": "2026-05-14T08:30:00Z",
+    "consent": {
+      "id": "con-1",
+      "patientId": "pat-1",
+      "screeningConsent": true,
+      "dataStorageConsent": true,
+      "offlineCacheConsent": true,
+      "clinicalBoundaryAcknowledged": true,
+      "consentedAt": "2026-05-14T08:30:00Z",
+      "language": "en"
+    },
+    "isSynthetic": true
+  },
+  {
     "id": "pat-1795664510418",
     "mrn": "MRD-TN-80018",
     "name": "Ramu S (ApexForge Demo Patient)",

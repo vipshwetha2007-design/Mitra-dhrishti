@@ -122,15 +122,22 @@ export default function App() {
       headers: { Authorization: `Bearer ${authToken}` },
     });
     if (!res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        setToken(null);
+      }
       const err = await res.json().catch(() => ({ error: 'Failed to load workspace' }));
       throw new Error(err.error || 'Failed to load workspace');
     }
     const payload = (await res.json()) as BootstrapPayload;
     setData(payload);
     if (payload.patients.length > 0) {
-      setSelectedPatientId((prev) =>
-        payload.patients.some((p) => p.id === prev) ? prev : payload.patients[0].id
-      );
+      if (payload.user.role === 'patient' && payload.user.patientId) {
+        setSelectedPatientId(payload.user.patientId);
+      } else {
+        setSelectedPatientId((prev) =>
+          payload.patients.some((p) => p.id === prev) ? prev : payload.patients[0].id
+        );
+      }
     }
     await cachePermittedSnapshot({
       patients: payload.patients,
@@ -204,11 +211,21 @@ export default function App() {
         if (!active) return;
         const fallback = createOfflineFallbackBootstrap('patient');
         setData(fallback);
+        if (fallback.user.role === 'patient' && fallback.user.patientId) {
+          setSelectedPatientId(fallback.user.patientId);
+        } else if (fallback.patients.length > 0) {
+          setSelectedPatientId(fallback.patients[0].id);
+        }
         showToast('Operating in standalone offline mode. Configure backend URL in Settings.');
       } catch (err) {
         if (!active) return;
         const fallback = createOfflineFallbackBootstrap('patient');
         setData(fallback);
+        if (fallback.user.role === 'patient' && fallback.user.patientId) {
+          setSelectedPatientId(fallback.user.patientId);
+        } else if (fallback.patients.length > 0) {
+          setSelectedPatientId(fallback.patients[0].id);
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -255,6 +272,11 @@ export default function App() {
     }
     const fallback = createOfflineFallbackBootstrap(role);
     setData(fallback);
+    if (fallback.user.role === 'patient' && fallback.user.patientId) {
+      setSelectedPatientId(fallback.user.patientId);
+    } else if (fallback.patients.length > 0) {
+      setSelectedPatientId(fallback.patients[0].id);
+    }
     setActiveView('dashboard');
     showToast(`Switched to offline ${role} role.`);
   };

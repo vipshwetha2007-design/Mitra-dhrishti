@@ -195,6 +195,8 @@ function createSyntheticSeedData(): PersistentDatabase {
       patientId: 'pat-1',
       language: 'en',
       isSynthetic: true,
+      passwordSalt: '90b1d9e10fc3f473ef59d870bc4241d1',
+      passwordHash: 'c387f3d80b998abde57d33ffe4d9fa187ae5304800528ab6a2d60a5c97381cf080abd9ef6f2c32dc575069e1df8611952ea78c10e80dba188a8f84fe98357444',
     },
     {
       id: 'usr-doctor-1',
@@ -205,6 +207,8 @@ function createSyntheticSeedData(): PersistentDatabase {
       facility: 'Chennai District Hospital & PHC Network',
       language: 'en',
       isSynthetic: true,
+      passwordSalt: '90b1d9e10fc3f473ef59d870bc4241d1',
+      passwordHash: 'c387f3d80b998abde57d33ffe4d9fa187ae5304800528ab6a2d60a5c97381cf080abd9ef6f2c32dc575069e1df8611952ea78c10e80dba188a8f84fe98357444',
     },
     {
       id: 'usr-admin-1',
@@ -215,6 +219,8 @@ function createSyntheticSeedData(): PersistentDatabase {
       facility: 'Kanchipuram–Chennai Health District',
       language: 'en',
       isSynthetic: true,
+      passwordSalt: '90b1d9e10fc3f473ef59d870bc4241d1',
+      passwordHash: 'c387f3d80b998abde57d33ffe4d9fa187ae5304800528ab6a2d60a5c97381cf080abd9ef6f2c32dc575069e1df8611952ea78c10e80dba188a8f84fe98357444',
     },
   ];
 
